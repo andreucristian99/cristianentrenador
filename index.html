@@ -562,6 +562,15 @@ input,textarea{caret-color:var(--accent)}
 const CLIENTS = {};
 /* Fotos de tus bibliotecas de máquinas */
 const PHOTOS = {};
+/* Etiqueta de la rutina: "Rutina desde el 10 de noviembre" (la fecha la pone el panel al guardar) */
+function sinceTxt(cl){
+  if (cl && cl.since){
+    const d = new Date(cl.since + "T12:00:00"); if (isNaN(d)) return cl.block || "";
+    const y = d.getFullYear() !== new Date().getFullYear() ? ` de ${d.getFullYear()}` : "";
+    return `Rutina desde el ${d.getDate()} de ${d.toLocaleDateString("es-ES", { month: "long" })}${y}`;
+  }
+  return (cl && cl.block) || "";
+}
 const TYPE_LABEL = {aprox:"Aproximación", top:"Top set", bo:"Back-off", bo2:"Back-off 2", ok:"Hecho"};
 const RIR = ["0","1","2","+2"];
 /* RIR objetivo: lo pautás vos (en el objetivo de la serie o por ejercicio) */
@@ -1061,7 +1070,7 @@ function headerHTML(extra){
   const cl = CLIENTS[code];
   return `<header class="top">
     <div class="top-row">
-      <div><div class="hello">Hola, ${esc(cl.name)}</div><div class="week">${esc(cl.block)}</div></div>
+      <div><div class="hello">Hola, ${esc(cl.name)}</div><div class="week">${esc(sinceTxt(cl))}</div></div>
       <button class="out" id="out">Salir</button>
     </div>
     <div class="tabs" role="tablist">
@@ -2190,7 +2199,7 @@ function showSummary(){
   const entryId = "s" + Date.now();
   const keys = Object.keys(log).filter(k => k.startsWith(day.id + "-"));
   const snap = {}; keys.forEach(k => snap[k] = log[k]);
-  const e = { id: entryId, ts: Date.now(), dayId: day.id, dayLabel: day.label, block: cl.block || undefined, fb: FB,
+  const e = { id: entryId, ts: Date.now(), dayId: day.id, dayLabel: day.label, block: sinceTxt(cl) || undefined, fb: FB,
     exercises: exs(day).map((ex,ei) => ({ name: ex.name, check: ex.check || undefined, opt: ex.opt || undefined, note: noteOf(day, ei) || undefined, setupHTML: setupPdf(day, ex, ei) || undefined, sets: setsOf(day,ex,ei).map(o => {
       const s = o.s, v = log[o.k] || {};
       if (ex.check) return { type: "ok", target: s.target, secs: hasVal(v.secs) ? String(parseInt(v.secs) || v.secs) : undefined, done: !!v.done };
