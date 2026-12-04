@@ -864,7 +864,8 @@ let view = "home", hist = [], progEx = null, progMetric = "top", crea = {}, crea
 /* Máquinas que cambiaron de nombre: los entrenos viejos pasan al nombre nuevo,
    así no se pierde la "última vez" ni la gráfica de progreso de ese ejercicio */
 const RENAMED = {
-  "Press plano en máquina de placas (al lado de los aductores)": "Press plano en máquina de placas (al lado de prensa horizontal)"
+  "Press plano en máquina de placas (al lado de los aductores)": "Press plano en máquina de placas (al lado de prensa horizontal)",
+  "Press militar en máquina de placas": "Press militar en máquina de placas (zona de circuitos)"
 };
 function applyRenames(h){
   let n = 0;
@@ -1395,6 +1396,9 @@ function fixSetups(c, s){
     store.set(P + "-setupfix-" + c, fx.id); ch = true;
   }
   Object.keys(s).forEach(k => {
+    /* Setup apuntado con el nombre viejo de una máquina renombrada: pasa al nombre nuevo */
+    const r = k.match(/^([^:]+):(.+)$/);
+    if (r && RENAMED[r[2]]){ const nk = `${r[1]}:${RENAMED[r[2]]}`; if (s[nk] == null) s[nk] = s[k]; delete s[k]; ch = true; return; }
     const m = k.match(/^(.+)-(\d+)(b?)$/); if (!m || !cl) return;
     const day = cl.days.find(d => d.id === m[1]), ex0 = day && day.exercises[+m[2]], x = ex0 && (m[3] ? ex0.alt : ex0);
     if (x){ const nk = `${m[1]}:${x.name}`; if (s[nk] == null) s[nk] = s[k]; }
