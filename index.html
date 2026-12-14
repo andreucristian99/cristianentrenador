@@ -113,6 +113,7 @@ button{cursor:pointer}
 .ok-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ok-row .field{flex:1;max-width:150px}
 .ok-row .field small{text-transform:none;letter-spacing:0;font-weight:400}
+.ok-row.kt .field{max-width:none}
 .ok-row .check{align-self:end;font-size:15px;font-weight:700;padding:0 18px;min-width:120px}
 .tag.ok{color:var(--ok)}
 .rp-t.ok{color:#2e8b57}
@@ -1049,6 +1050,8 @@ const parsePrev = p => { const t = String(p).replace(",", "."), m = t.match(/([\
   const r = t.trim().match(/^(\d+)$/); return r ? {kg:0, reps:+r[1], ok:true} : {kg:0, reps:0, ok:false}; };
 /* Abdominales a peso corporal: crunch sin "máquina" en el nombre, con ruedita, en paralelas o elevación de piernas → solo reps, sin kilos */
 const repsOnly = ex => !!ex && ((/crunch/i.test(ex.name || "") && !/m[aá]quina/i.test(ex.name || "")) || /ruedita|paralelas|elevaci[oó]n de piernas/i.test(ex.name || ""));
+/* Plancha con disco en la espalda: Kg + segundos */
+const kgTime = ex => !!ex && /plancha/i.test(ex.name || "");
 const fmt = n => (+n).toLocaleString("es-ES", {maximumFractionDigits:1});
 const n0 = v => parseFloat(v) || 0;
 
@@ -1566,8 +1569,8 @@ function noteHTML(day, ei){
 function setRow(day, ex, ei, o, canDel){
   const s = o.s, k = o.k, v = log[k] || {};
   if (ex.check) return `<div class="set${v.done?" done":""}" data-k="${k}">
-    <div class="set-head"><span class="tag ok">${esc(ex.checkTag || "Estiramiento")}</span><span class="target">${esc(s.target)}</span></div>
-    <div class="ok-row"><label class="field"><span>Segundos <small>(opcional)</small></span><input id="${k}-secs" inputmode="numeric" value="${esc(v.secs??"")}" placeholder="—"></label><button class="check" aria-label="Marcar como hecho" aria-pressed="${!!v.done}">✓ Hecho</button></div>
+    <div class="set-head"><span class="tag ok">${esc(ex.checkTag || (kgTime(ex) ? "Por tiempo" : "Estiramiento"))}</span><span class="target">${esc(s.target)}</span></div>
+    <div class="ok-row${kgTime(ex) ? " kt" : ""}">${kgTime(ex) ? `<label class="field"><span>Kg</span><input id="${k}-kg" inputmode="decimal" value="${esc(v.kg??"")}" placeholder="—"></label>` : ""}<label class="field"><span>Segundos${kgTime(ex) ? "" : " <small>(opcional)</small>"}</span><input id="${k}-secs" inputmode="numeric" value="${esc(v.secs??"")}" placeholder="—"></label><button class="check" aria-label="Marcar como hecho" aria-pressed="${!!v.done}">✓ Hecho</button></div>
   </div>`;
   const tagCls = {aprox:"aprox",top:"top",bo:"bo",bo2:"bo2"}[s.type];
   /* Número de serie para principiantes (las aproximaciones no cuentan) */
@@ -1576,7 +1579,7 @@ function setRow(day, ex, ei, o, canDel){
     <div class="set-head"><span class="tag ${tagCls}">${TYPE_LABEL[s.type]}</span>${recSet(ex, s, o) ? `<span class="rec-cam" aria-label="grábate esta serie">🎥</span>` : ""}${sn ? `<span class="ser-n">Serie ${sn}</span>` : ""}<span class="target">${o.extra ? "Extra · a tu ritmo" : esc(targetTxt(ex, s))}</span>${canDel ? `<button class="del-x" data-ei="${ei}" aria-label="Quitar esta aproximación">Quitar</button>` : ""}</div>
     ${ex.uni ? sidesHTML(day, ei, o, k, v) : `<div class="nums${repsOnly(ex) ? " ro" : ""}">
       ${repsOnly(ex) ? "" : `<label class="field"><span>Kg</span><input id="${k}-kg" inputmode="decimal" value="${esc(v.kg??"")}" placeholder="—"></label>`}
-      <label class="field"><span>Reps</span><input id="${k}-reps" inputmode="numeric" value="${esc(v.reps??"")}" placeholder="—"></label>
+      <label class="field"><span>${kgTime(ex) ? "Seg" : "Reps"}</span><input id="${k}-reps" inputmode="numeric" value="${esc(v.reps??"")}" placeholder="—"></label>
       ${lastHTML(lastFor(day.id, ei, s.type, o.ord, ex.name))}
       <button class="check" aria-label="Marcar serie como hecha" aria-pressed="${!!v.done}">✓</button>
     </div>`}
@@ -2208,9 +2211,9 @@ function entryPaper(e){
     const nm = `${esc(ex.name)}${ex.opt === "B" || ex.opt === "C" ? ` <em class="rp-opt">opción ${ex.opt}</em>` : ""}`;
     const noteH = ex.note ? `<p class="rp-note"><b>Nota:</b> ${esc(ex.note)}</p>` : "";
     if (ex.check){
-      const ok = ex.sets.some(v => v.done), t = (ex.sets[0] || {}).target, sc = (ex.sets[0] || {}).secs;
+      const ok = ex.sets.some(v => v.done), t = (ex.sets[0] || {}).target, sc = (ex.sets[0] || {}).secs, kq = (ex.sets[0] || {}).kg;
       return `<section class="rq-ex"><div class="rq-head"><span class="rq-n">${num}</span><h3>${nm}</h3>${t ? `<span class="rq-obj">Objetivo <b>${esc(t)}</b></span>` : ""}</div>
-        <div class="rq-row${ok ? "" : " skip"}"><span class="rq-res">${ok ? "✓ Hecho" : "No marcado"}${sc ? ` · ${esc(sc)} s` : ""}</span></div>${noteH}</section>`;
+        <div class="rq-row${ok ? "" : " skip"}"><span class="rq-res">${ok ? "✓ Hecho" : "No marcado"}${hasVal(kq) ? ` · ${fmt(+kq)} kg` : ""}${sc ? ` · ${esc(sc)} s` : ""}</span></div>${noteH}</section>`;
     }
     const eff = ex.sets.filter(v => v.type !== "aprox");
     const main = eff.find(v => v.type === "top") || eff[0] || ex.sets[0] || {};
@@ -2269,7 +2272,7 @@ function entryText(e){
   e.exercises.forEach(ex => {
     const uni = entryUni(ex);
     L.push("", ex.name.toUpperCase() + (ex.opt === "B" || ex.opt === "C" ? ` (opción ${ex.opt})` : ""));
-    if (ex.check){ { const sc = (ex.sets[0] || {}).secs; L.push((ex.sets.some(v => v.done) ? "- ✓ Hecho" : "- No marcado") + (sc ? ` · ${sc} s` : "")); } if (ex.note) L.push(`📝 Nota: ${ex.note}`); return; }
+    if (ex.check){ { const sc = (ex.sets[0] || {}).secs, kq = (ex.sets[0] || {}).kg; L.push((ex.sets.some(v => v.done) ? "- ✓ Hecho" : "- No marcado") + (hasVal(kq) ? ` · ${fmt(+kq)} kg` : "") + (sc ? ` · ${sc} s` : "")); } if (ex.note) L.push(`📝 Nota: ${ex.note}`); return; }
     ex.sets.forEach(v => {
       const tr = v.tRir, rd = rpeRead(rpeOf(v, tr), tr), has = [v.kg, v.reps, v.kgL, v.repsL].some(hasVal);
       if (!has && !hasRpe(v)){ L.push(`- ${TYPE_LABEL[v.type]}${v.extra ? " extra" : ""}: sin registrar`); return; }
@@ -2424,7 +2427,7 @@ function showSummary(){
   const e = { id: entryId, ts: Date.now(), dayId: day.id, dayLabel: day.label, block: sinceTxt(cl) || undefined, fb: FB,
     exercises: exs(day).map((ex,ei) => ({ name: ex.name, check: ex.check || undefined, opt: ex.opt || undefined, note: noteOf(day, ei) || undefined, setupHTML: setupPdf(day, ex, ei) || undefined, sets: setsOf(day,ex,ei).map(o => {
       const s = o.s, v = log[o.k] || {};
-      if (ex.check) return { type: "ok", target: s.target, secs: hasVal(v.secs) ? String(parseInt(v.secs) || v.secs) : undefined, done: !!v.done };
+      if (ex.check) return { type: "ok", target: s.target, kg: kgTime(ex) && hasVal(v.kg) ? v.kg : undefined, secs: hasVal(v.secs) ? String(parseInt(v.secs) || v.secs) : undefined, done: !!v.done };
       return { extra: o.extra || undefined, type: s.type, target: s.target || undefined, kg: v.kg ?? "", reps: v.reps ?? "", ...(ex.uni ? { kgL: v.kgL ?? "", repsL: v.repsL ?? "", rpeL: v.rpeL ?? null } : {}), rpe: v.rpe ?? null, rir: v.rir ?? null, tRir: tRir(ex, s), done: !!v.done };
     })})), warm: !!log[day.id + "-warm"], cool: !!log[day.id + "-cool"],
     feel: log[day.id + "-feel"] || undefined, dur: (() => { const t = log[day.id + "-t0"], m = t ? Math.round((Date.now() - t) / 60000) : 0; return m >= 5 && m <= 240 ? m : undefined; })()
