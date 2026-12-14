@@ -1052,6 +1052,8 @@ const parsePrev = p => { const t = String(p).replace(",", "."), m = t.match(/([\
 const repsOnly = ex => !!ex && ((/crunch/i.test(ex.name || "") && !/m[aá]quina/i.test(ex.name || "")) || /ruedita|paralelas|elevaci[oó]n de piernas/i.test(ex.name || ""));
 /* Plancha con disco en la espalda: Kg + segundos */
 const kgTime = ex => !!ex && /plancha/i.test(ex.name || "");
+/* Foto de máquina por nombre, para rutinas ya creadas antes de tener la foto */
+const fotoPorNombre = n => { n = String(n || ""); return /^remo en t\b/i.test(n) && !/mancuerna/i.test(n) ? "fotos/remo-en-t.jpg" : /dominadas asistidas/i.test(n) ? "fotos/dominadas-asistidas.jpg" : null; };
 /* Máquina asistida (ej. dominadas asistidas): los kg son la ayuda de la máquina → menos kg = más difícil = progreso */
 const assisted = ex => /asistid/i.test(typeof ex === "string" ? ex : (ex && ex.name) || "");
 /* Etiqueta del campo de kilos: ayuda en las asistidas, lastre en dominadas/fondos a peso corporal */
@@ -1421,7 +1423,7 @@ function muscleHTML(m){
   </div>`;
 }
 function mediaHTML(ex, id){
-  const pSrc = ex.img || (ex.photo && PHOTOS[ex.photo]), hasP = !!pSrc, hasV = !!(ex.video || ex.loom), mu = musclesOf(ex);
+  const pSrc = ex.img || (ex.photo && PHOTOS[ex.photo]) || fotoPorNombre(ex.name), hasP = !!pSrc, hasV = !!(ex.video || ex.loom), mu = musclesOf(ex);
   const ref = ex.ref ? `<a class="yt-link" href="${esc(ex.ref.url)}" target="_blank" rel="noopener">📎 ${esc(ex.ref.label)} ↗</a>` : "";
   if (!hasP && !hasV && !mu) return ref ? `<div class="media">${ref}</div>` : `<div class="vid">Aquí irá tu foto y vídeo del ejercicio</div>`;
   const first0 = hasP ? "p" : "v";
