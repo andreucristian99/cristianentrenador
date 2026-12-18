@@ -745,10 +745,12 @@ function mergeBackup(c, b){
   const fp = e => JSON.stringify((e.exercises || []).map(x => [x.name, (x.sets || []).map(v => [v.type, v.kg, v.reps, v.kgL, v.repsL, !!v.done])]));
   let fixed = 0;
   (b.sessions || []).forEach(e => {
-    const id = sid(e), wasSynced = synced.has(id); synced.add(id);
-    if (!have.has(id)){ if (!dels.has(id)) h.push(e); return; }
-    if (!wasSynced) return;
+    const id = sid(e), wasSynced = synced.has(id);
+    if (!have.has(id)){ synced.add(id); if (!dels.has(id)) h.push(e); return; }
     const i = h.findIndex(x => sid(x) === id);
+    /* Entreno del móvil aún sin subir (ej. corregido sin conexión): si es igual al de la hoja ya está subido;
+       si es distinto, manda el móvil y se sube su versión */
+    if (!wasSynced){ if (i >= 0 && fp(h[i]) === fp(e)) synced.add(id); return; }
     if (i >= 0 && fp(h[i]) !== fp(e)){ h[i] = e; fixed++; }
   });
   h.sort((a,b) => a.ts - b.ts);
@@ -785,6 +787,9 @@ async function refreshClient(c){
     if (!changed && !gotBack) return;
     if (changed) store.set(P + "-client-" + c, r.client);
     if (code === c && view !== "train"){ CLIENTS[c] = r.client; login(c); }
+    /* Entrenando: la rutina nueva espera, pero los entrenos recuperados de la hoja entran ya.
+       Si no, al terminar la sesión se guardaba el historial viejo y esos entrenos se borraban de la hoja */
+    else if (code === c && gotBack){ hist = store.get(P + "-hist-" + c) || hist; applyRenames(hist); }
   } catch(e){}
 }
 /* Copia de seguridad: sube los entrenos nuevos, los borrados, la creatina y los ajustes de máquinas */
@@ -1614,7 +1619,7 @@ function exCard(day, ex, ei){
     <div class="fold-sum">${exFolded(day, ex, ei) ? foldLine(setsOf(day, ex, ei).filter(o => o.s.type !== "aprox").length, !!ex.check) : ""}</div>
     <div class="cues" id="cue-${day.id}-${ei}" hidden>
       ${mediaHTML(ex, `${day.id}-${ei}`)}
-      ${ex.cues.map(c=>`<div>• ${esc(c)}</div>`).join("")}
+      ${(ex.cues || []).map(c=>`<div>• ${esc(c)}</div>`).join("")}
     </div>
     ${ex.check ? "" : `<button class="add-aprox" data-ei="${ei}">+ Aproximación</button>`}
     ${(sets => sets.map(o => setRow(day,ex,ei,o, o.extra && o.xi === sets.filter(x => x.extra).length - 1)).join(""))(setsOf(day,ex,ei))}
@@ -1659,7 +1664,7 @@ function setRow(day, ex, ei, o, canDel){
 /* Unilaterales: selector derecho / izquierdo (Brazo por defecto, o ex.limb p. ej. "Pierna"), cada lado con su kg y reps */
 function sidesHTML(day, ei, o, k, v){
   const limb = day.exercises[ei].limb || "Brazo", g = limb === "Pierna" ? "a" : "o";
-  const cur = v.side === "L" ? "L" : "R", l = lastFor(day.id, ei, o.s.type, o.ord, (day.exercises[ei].alt || day.exercises[ei].alt2) ? eff(day, ei).name : null);
+  const cur = v.side === "L" ? "L" : "R", l = lastFor(day.id, ei, o.s.type, o.ord, eff(day, ei).name);
   const mini = (kg, r) => hasVal(kg) || hasVal(r) ? `${hasVal(kg) ? fmt(+kg) : "—"}×${hasVal(r) ? r : "—"}` : "";
   const blk = (sd, kf, rf) => `<div class="nums" data-side="${sd}"${cur === sd ? "" : " hidden"}>
       <label class="field"><span>${kgLab(eff(day, ei))}</span><input id="${k}-${kf}" inputmode="decimal" value="${esc(v[kf]??"")}" placeholder="—"></label>
