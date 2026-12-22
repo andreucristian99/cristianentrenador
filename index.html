@@ -742,6 +742,11 @@ function withDefaults(cl){
       ex.alt = polea("no regulable"); ex.alt2 = polea("al lado de la escaladora");
       return;
     }
+    /* Curl en máquina: hay 3 en el gimnasio; el panel pone A y B, la C (al lado de los baños) va aquí */
+    if (ex.name === "Curl de bíceps en máquina (zona de circuitos)" && ex.alt && ex.alt.name === "Curl de bíceps en máquina (al lado de peck deck)" && !ex.alt2){
+      ex.alt2 = { ...ex.alt, name: "Curl de bíceps en máquina (al lado de los baños)", setup: null, sets: ex.sets.map(s => ({ type: s.type, target: s.target })) };
+      return;
+    }
     const m = /^Extensión de cuádriceps (unilateral )?con respaldo$/.exec(ex.name || "");
     if (!m || !ex.alt || ex.alt2) return;
     ex.alt2 = { name: `Extensión de cuádriceps ${m[1] || ""}máquina de femoral`, img: "fotos/curl-femoral-respaldo.jpg", setup: null,
@@ -975,13 +980,17 @@ let view = "home", hist = [], progEx = null, progQ = "", progDay = {}, progPts =
    así no se pierde la "última vez" ni la gráfica de progreso de ese ejercicio */
 const RENAMED = {
   "Press plano en máquina de placas (al lado de los aductores)": "Press plano en máquina de placas (al lado de prensa horizontal)",
-  "Press militar en máquina de placas": "Press militar en máquina de placas (zona de circuitos)"
+  "Press militar en máquina de placas": "Press militar en máquina de placas (zona de circuitos)",
+  "Curl de bíceps en máquina": "Curl de bíceps en máquina (zona de circuitos)",
+  "Curl de bíceps Scott en máquina": "Curl de bíceps en máquina (zona de circuitos)"
 };
+/* Hasta el 22/12/2026 "Curl de bíceps en banco Scott" era esa misma máquina; desde entonces es solo el banco con barra */
+const SCOTT = "Curl de bíceps en banco Scott", SCOTT_FIN = Date.UTC(2026, 11, 23);
+const renamed = (n, ts) => RENAMED[n] || (n === SCOTT && ts < SCOTT_FIN ? RENAMED["Curl de bíceps en máquina"] : null);
 function applyRenames(h){
   let n = 0;
   (h || []).forEach(e => {
-    (e.exercises || []).forEach(x => { if (RENAMED[x.name]){ x.name = RENAMED[x.name]; n++; } });
-    (e.fb || []).forEach(x => { if (RENAMED[x.name]){ x.name = RENAMED[x.name]; n++; } });
+    [...(e.exercises || []), ...(e.fb || [])].forEach(x => { const r = !e.imported && renamed(x.name, e.ts) || RENAMED[x.name]; if (r){ x.name = r; n++; } });
   });
   return n;
 }
