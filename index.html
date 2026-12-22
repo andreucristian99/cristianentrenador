@@ -732,9 +732,16 @@ async function api(body){
 }
 const sid = e => String(e.id || e.ts);
 /* Opción C por defecto en VivaGym: a toda "Extensión de cuádriceps (unilateral) con respaldo" con opción B
-   y sin opción C se le añade la máquina de femoral (sin setup: cada cliente apunta el suyo) */
+   y sin opción C se le añade la máquina de femoral (sin setup: cada cliente apunta el suyo).
+   Las 3 poleas del gimnasio: toda "Extensión de tríceps en polea" sin opción B ni C lleva las otras dos poleas
+   (misma foto y vídeo que la A; si Cristian le pone otra B en el panel, manda la suya) */
 function withDefaults(cl){
   (cl && cl.days || []).forEach(d => (d.exercises || []).forEach(ex => {
+    if (ex.name === "Extensión de tríceps en polea" && !ex.alt && !ex.alt2){
+      const polea = donde => ({ name: `${ex.name} (${donde})`, setup: null, sets: ex.sets.map(s => ({ type: s.type, target: s.target })) });
+      ex.alt = polea("no regulable"); ex.alt2 = polea("al lado de la escaladora");
+      return;
+    }
     const m = /^Extensión de cuádriceps (unilateral )?con respaldo$/.exec(ex.name || "");
     if (!m || !ex.alt || ex.alt2) return;
     ex.alt2 = { name: `Extensión de cuádriceps ${m[1] || ""}máquina de femoral`, img: "fotos/curl-femoral-respaldo.jpg", setup: null,
